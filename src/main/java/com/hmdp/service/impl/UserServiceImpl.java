@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.RandomUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.hmdp.dto.LoginFormDTO;
 import com.hmdp.dto.Result;
@@ -30,8 +31,8 @@ import static com.hmdp.utils.RedisConstants.LOGIN_USER_TTL;
  * 服务实现类
  * </p>
  *
- * @author 虎哥
- * @since 2021-12-22
+ * @author cheng-light
+ * @since 2026-11-1
  */
 @Slf4j
 @Service
@@ -101,6 +102,20 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         // 8.返回token
         return Result.ok(token);
     }
+
+    /**
+     * 退出登录：删除当前 token 在 Redis 中的登录信息
+     */
+    @Override
+    public Result logout(String token) {
+        // token 为空说明本来就没有登录，直接视为成功（幂等）
+        if (StrUtil.isBlank(token)) {
+            return Result.ok();
+        }
+        stringRedisTemplate.delete(LOGIN_USER_KEY + token);
+        return Result.ok();
+    }
+
     private User createUserWithPhone(String phone) {
         // 1. 创建用户
         User user = new User();
