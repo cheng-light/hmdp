@@ -174,6 +174,7 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements IB
      * @param blog 探店博文
      * @return 新增结果
      */
+    //新增探店博文后，需要推送给所有粉丝
     @Override
     public Result saveBlog(Blog blog) {
         // 1.校验必填项，避免触发数据库 NOT NULL 约束后统一显示“服务器异常”

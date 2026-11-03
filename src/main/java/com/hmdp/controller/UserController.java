@@ -3,9 +3,11 @@ package com.hmdp.controller;
 
 
 
+import cn.hutool.core.bean.BeanUtil;
 import com.hmdp.dto.LoginFormDTO;
 import com.hmdp.dto.Result;
 import com.hmdp.dto.UserDTO;
+import com.hmdp.entity.User;
 import com.hmdp.entity.UserInfo;
 import com.hmdp.service.IUserInfoService;
 import com.hmdp.service.IUserService;
@@ -21,8 +23,8 @@ import javax.servlet.http.HttpSession;
  * 前端控制器
  * </p>
  *
- * @author 虎哥
- * @since 2021-12-22
+ * @author cheng-light
+ * @since 2026-11-3
  */
 @Slf4j
 @RestController
@@ -63,6 +65,10 @@ public class UserController {
         return userService.logout(token);
     }
 
+    /**
+     * 获取当前登录的用户
+     * @return 当前登录的用户
+     */
     @GetMapping("/me")
     public Result me(){
         // TODO 获取当前登录的用户并返回
@@ -71,6 +77,11 @@ public class UserController {
         return Result.ok(user);
     }
 
+    /**
+     * 查询用户详情
+     * @param userId 用户id
+     * @return 用户详情
+     */
     @GetMapping("/info/{id}")
     public Result info(@PathVariable("id") Long userId){
         // 查询详情
@@ -83,5 +94,22 @@ public class UserController {
         info.setUpdateTime(null);
         // 返回
         return Result.ok(info);
+    }
+
+    /**
+     * 查询用户详情
+     * @param userId 用户id
+     * @return 用户详情
+     */
+    @GetMapping("/{id}")
+    public Result queryUserById(@PathVariable("id") Long userId){
+        // 查询详情
+        User user = userService.getById(userId);
+        if (user == null) {
+            return Result.ok();
+        }
+        UserDTO userDTO = BeanUtil.copyProperties(user, UserDTO.class);
+        // 返回
+        return Result.ok(userDTO);
     }
 }
