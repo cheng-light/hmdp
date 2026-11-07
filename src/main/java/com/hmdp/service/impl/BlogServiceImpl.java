@@ -240,6 +240,10 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements IB
                 os = 1;
             }
         }
+        // 4.4.本页最小时间与上次查询的max相同，说明同一时间戳被分到了多页，已跳过的offset要累加
+        if (minTime == max) {
+            os += offset;
+        }
 
         // 5.根据id查询blog
         String idStr = StrUtil.join(",", ids);

@@ -112,4 +112,21 @@ public class UserController {
         // 返回
         return Result.ok(userDTO);
     }
+    /**
+     * 签到功能
+     * @return 无
+     */
+    @PostMapping("/sign")
+    public Result sign(){
+        return userService.sign();
+    }
+    /**
+     * 查询用户签到次数
+     * @return 签到次数
+     */
+    @GetMapping("/sign/count")
+    public Result signCount(){
+        return userService.signCount();
+    }
+
 }

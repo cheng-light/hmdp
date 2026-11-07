@@ -1,14 +1,16 @@
 package com.hmdp.utils;
 
-import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -24,6 +26,11 @@ public class CacheClient {
     private final StringRedisTemplate stringRedisTemplate;
 
     private static final ExecutorService CACHE_REBUILD_EXECUTOR = Executors.newFixedThreadPool(10);
+
+    private static final DefaultRedisScript<Long> UNLOCK_SCRIPT = new DefaultRedisScript<>(
+            "if (redis.call('get', KEYS[1]) == ARGV[1]) then " +
+                    "return redis.call('del', KEYS[1]) else return 0 end",
+            Long.class);
 
     public CacheClient(StringRedisTemplate stringRedisTemplate) {
         this.stringRedisTemplate = stringRedisTemplate;
@@ -123,9 +130,9 @@ public class CacheClient {
         // 6.缓存重建
         // 6.1.获取互斥锁
         String lockKey = LOCK_SHOP_KEY + id;
-        boolean isLock = tryLock(lockKey);
+        String lockToken = tryLock(lockKey);
         // 6.2.判断是否获取锁成功
-        if (isLock){
+        if (lockToken != null){
             // 6.3.成功，开启独立线程，实现缓存重建
             CACHE_REBUILD_EXECUTOR.submit(() -> {
                 try {
@@ -137,7 +144,7 @@ public class CacheClient {
                     throw new RuntimeException(e);
                 }finally {
                     // 释放锁
-                    unlock(lockKey);
+                    unlock(lockKey, lockToken);
                 }
             });
         }
@@ -172,11 +179,12 @@ public class CacheClient {
         // 4.实现缓存重建
         // 4.1.获取互斥锁
         String lockKey = LOCK_SHOP_KEY + id;
+        String lockToken = null;
         R r = null;
         try {
-            boolean isLock = tryLock(lockKey);
+            lockToken = tryLock(lockKey);
             // 4.2.判断是否获取成功
-            if (!isLock) {
+            if (lockToken == null) {
                 // 4.3.获取锁失败，休眠并重试
                 Thread.sleep(50);
                 return queryWithMutex(keyPrefix, id, type, dbFallback, time, unit);
@@ -195,8 +203,10 @@ public class CacheClient {
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }finally {
-            // 7.释放锁
-            unlock(lockKey);
+            // 7.释放锁：只有真正持有锁时才释放，避免误删其他线程的锁
+            if (lockToken != null) {
+                unlock(lockKey, lockToken);
+            }
         }
         // 8.返回
         return r;
@@ -206,15 +216,18 @@ public class CacheClient {
      * @param key
      * @return
      */
-    private boolean tryLock(String key) {
-        Boolean flag = stringRedisTemplate.opsForValue().setIfAbsent(key, "1", 10, TimeUnit.SECONDS);
-        return BooleanUtil.isTrue(flag);
+    private String tryLock(String key) {
+        String token = UUID.randomUUID().toString();
+        Boolean flag = stringRedisTemplate.opsForValue()
+                .setIfAbsent(key, token, 10, TimeUnit.SECONDS);
+        return Boolean.TRUE.equals(flag) ? token : null;
     }
     /**
-     * 释放互斥锁
+     * 释放互斥锁：Lua脚本保证比对与删除的原子性，只有持有者能删除
      * @param key
+     * @param token
      */
-    private void unlock(String key) {
-        stringRedisTemplate.delete(key);
+    private void unlock(String key, String token) {
+        stringRedisTemplate.execute(UNLOCK_SCRIPT, Collections.singletonList(key), token);
     }
 }
