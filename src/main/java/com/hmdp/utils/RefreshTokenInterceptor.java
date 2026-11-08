@@ -8,11 +8,15 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static com.hmdp.utils.RedisConstants.LOGIN_USER_KEY;
 import static com.hmdp.utils.RedisConstants.LOGIN_USER_TTL;
+import static com.hmdp.utils.RedisConstants.UV_KEY;
+import static com.hmdp.utils.RedisConstants.UV_TTL;
 
 public class RefreshTokenInterceptor implements HandlerInterceptor {
 
@@ -42,7 +46,14 @@ public class RefreshTokenInterceptor implements HandlerInterceptor {
         UserHolder.saveUser(userDTO);
         // 7.刷新token有效期
         stringRedisTemplate.expire(key, LOGIN_USER_TTL, TimeUnit.MINUTES);
-        // 8.放行
+        // 8.统计当日UV：按天写入HyperLogLog，用户id作为去重标识
+        String uvKey = UV_KEY + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+        Long added = stringRedisTemplate.opsForHyperLogLog().add(uvKey, userDTO.getId().toString());
+        // 仅在有新访客时设置过期时间，避免每个请求都产生一次expire
+        if (added != null && added > 0) {
+            stringRedisTemplate.expire(uvKey, UV_TTL, TimeUnit.DAYS);
+        }
+        // 9.放行
         return true;
     }
 
