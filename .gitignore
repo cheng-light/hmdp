@@ -31,3 +31,13 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### 本地个人配置（含密码，勿提交） ###
+src/main/resources/application-local.yaml
+
+### JMeter 压测产物 ###
+jmeter.log
+docs/jmeter/jmeter.log
+docs/jmeter/result.jtl
+docs/jmeter/report/
+docs/jmeter/新建文件夹/
