@@ -34,12 +34,12 @@
      redis:
        host: 你的Redis地址
        password: 你的Redis密码
+   hmdp:
+     image-upload-dir: 图片上传目录（如 Nginx 的 html/hmdp/imgs/ 绝对路径）
    ```
 
-   也可以不建文件，改用环境变量 `MYSQL_HOST`、`MYSQL_PORT`、`MYSQL_USERNAME`、`MYSQL_PASSWORD`、`REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD` 覆盖默认值（默认 `127.0.0.1`、`root`、无密码）。
+   也可以不建文件，改用环境变量 `MYSQL_HOST`、`MYSQL_PORT`、`MYSQL_USERNAME`、`MYSQL_PASSWORD`、`REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`、`HMDP_IMAGE_UPLOAD_DIR` 覆盖默认值（默认 `127.0.0.1`、`root`、无密码、上传目录 `./imgs/`）。
 3. 启动 `HmDianPingApplication` 或执行 `mvn spring-boot:run`，服务端口 `8081`。
-
-> 图片上传目录在 `SystemConstants.IMAGE_UPLOAD_DIR`，按本机环境修改。
 
 ## 文档与压测
 
